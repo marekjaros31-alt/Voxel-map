@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -66,3 +66,12 @@ jobs:
           name: VoxelMap-${{ env.VER }}-debug-apk
           path: VoxelMap_${{ env.VER }}-debug.apk
           if-no-files-found: error
+
+      - name: Publish release (APK ke stažení bez přihlášení)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VER}"
+          gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create "$TAG" "VoxelMap_${VER}-debug.apk" -R "$GITHUB_REPOSITORY" \
+            --title "VoxelMap ${VER}" --notes "Debug APK sestavené z VoxelMap_${VER}.zip" --target "$GITHUB_SHA"
