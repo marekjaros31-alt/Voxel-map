@@ -1,13 +1,13 @@
-
 name: Build VoxelMap APK
 
+# Sestaví vždy ZIP s nejvyšší verzí (VoxelMap_X.Y.zip) – stačí nahrát nový ZIP.
 on:
   workflow_dispatch:
   push:
     branches:
       - main
     paths:
-      - "VoxelMap_1.0.zip"
+      - "VoxelMap_*.zip"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -24,10 +24,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Pick newest project ZIP
+        run: |
+          ZIP=$(ls VoxelMap_*.zip | sort -V | tail -n 1)
+          VER=${ZIP#VoxelMap_}; VER=${VER%.zip}
+          echo "Building $ZIP (version $VER)"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
       - name: Extract project ZIP
         run: |
           mkdir -p source
-          unzip -q VoxelMap_1.0.zip -d source
+          unzip -q "$ZIP" -d source
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -49,9 +57,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Rename APK
+        run: cp source/VoxelMap/app/build/outputs/apk/debug/app-debug.apk "VoxelMap_${VER}-debug.apk"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VoxelMap-debug-apk
-          path: source/VoxelMap/**/build/outputs/apk/debug/*.apk
+          name: VoxelMap-${{ env.VER }}-debug-apk
+          path: VoxelMap_${{ env.VER }}-debug.apk
           if-no-files-found: error
